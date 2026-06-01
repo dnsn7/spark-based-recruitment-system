@@ -67,13 +67,27 @@ spark代码查看/
 配置文件位置：
 
 - `projects/test-app/src/main/resources/app.properties`
+- `projects/test-app/src/main/resources/app.properties.example`
 - `projects/test-app/src/main/resources/init.sql`
 
 配置读取类：
 
 - `projects/test-app/src/main/java/config/AppConfig.java`
 
-当前配置项：
+公开仓库中提交的是脱敏模板文件：
+
+- `projects/test-app/src/main/resources/app.properties.example`
+
+本地运行前，请自行复制一份：
+
+```bash
+cp projects/test-app/src/main/resources/app.properties.example \
+   projects/test-app/src/main/resources/app.properties
+```
+
+然后把你自己的数据库、Hive 和其他本地参数填入 `app.properties`。
+
+模板配置项：
 
 ```properties
 # Kafka
@@ -83,11 +97,11 @@ kafka.topic=spark
 # Spark / Hive / MySQL
 spark.master=local[*]
 hive.jdbc.url=jdbc:hive2://localhost:10000/test
-hive.user=
-hive.password=
+hive.user=your_hive_user
+hive.password=your_hive_password
 mysql.url=jdbc:mysql://localhost:3306/spark
-mysql.user=root
-mysql.password=lucky
+mysql.user=your_mysql_user
+mysql.password=your_mysql_password
 
 # Data
 data.csv.dir=../../data/bank-csv
@@ -202,7 +216,7 @@ CREATE DATABASE IF NOT EXISTS spark DEFAULT CHARACTER SET utf8mb4;
 mysql -u你的用户名 -p < projects/test-app/src/main/resources/init.sql
 ```
 
-然后修改：
+然后修改你本地的：
 
 - `projects/test-app/src/main/resources/app.properties`
 

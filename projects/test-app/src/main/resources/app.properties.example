@@ -1,4 +1,4 @@
-#mysql.ore runtime configuration
+# Kafka
 kafka.bootstrap.servers=localhost:9092
 kafka.topic=spark
 
@@ -12,11 +12,11 @@ kafka.producer.linger.ms=10
 kafka.producer.buffer.memory=67108864
 kafka.producer.compression.type=lz4
 hive.jdbc.url=jdbc:hive2://localhost:10000/test
-hive.user=
-hive.password=
+hive.user=your_hive_user
+hive.password=your_hive_password
 mysql.url=jdbc:mysql://localhost:3306/spark
-mysql.user=root
-mysql.password=123456
+mysql.user=your_mysql_user
+mysql.password=your_mysql_password
 
 # Local data paths
 data.csv.dir=../../data/bank-csv

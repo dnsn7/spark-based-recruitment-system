@@ -34,3 +34,9 @@ hs_err_pid*
 # Project data samples
 projects/test-app/src/main/sparkTest/*.csv
 projects/test-app/src/main/java/file.csv
+
+# Local-only secrets and materials
+fill_docx.py
+sync_node1_bankweb.py
+projects/test-app/src/main/resources/app.properties
+基于 Hadoop+Spark 的银行用户行为实时分析系统-答辩PPT.pptx

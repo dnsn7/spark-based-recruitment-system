@@ -1,24 +1,28 @@
-﻿import os, sys, hashlib, posixpath
-sys.path.insert(0, r"d:\\LYB\\spark代码查看\\.pydeps")
+import os
+import sys
+import hashlib
+import posixpath
+
+sys.path.insert(0, r"d:\\path\\to\\.pydeps")
 import paramiko
 
-host = "192.168.88.161"
-user = "root"
-pwd = "123456"
-local_file = r"d:\\LYB\\spark代码查看\\projects\\test-app\\bankweb.html"
+host = "your-server-host"
+user = "your-username"
+pwd = "your-password"
+local_file = r"d:\\path\\to\\projects\\test-app\\bankweb.html"
 remote_files = [
-    "/spark\u9879\u76ee/projects/test-app/bankweb.html",
-    "/spark\u4ee3\u7801\u67e5\u770b/projects/test-app/bankweb.html",
+    "/path/to/projects/test-app/bankweb.html",
 ]
 project_roots = [
-    "/spark\u9879\u76ee/projects/test-app",
-    "/spark\u4ee3\u7801\u67e5\u770b/projects/test-app",
+    "/path/to/projects/test-app",
 ]
 
 if not os.path.exists(local_file):
     raise SystemExit("local file not found")
+
 with open(local_file, "rb") as f:
     local_bytes = f.read()
+
 local_md5 = hashlib.md5(local_bytes).hexdigest()
 print("[LOCAL] md5=", local_md5, "size=", len(local_bytes))
 
@@ -64,10 +68,13 @@ for root in project_roots:
         print("[RESTART]", root)
         print(out)
         break
+    if err.strip():
+        print("[WARN]", err)
 
 sftp.close()
 ssh.close()
 
 if not updated:
     raise SystemExit("no remote file updated")
+
 print("[DONE]")
