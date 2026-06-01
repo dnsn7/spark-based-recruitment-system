@@ -1,0 +1,36 @@
+.venv/
+.pydeps/
+data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Java / Maven
+target/
+*.class
+
+# Runtime files
+.run/
+*.pid
+*.log
+*.out
+hs_err_pid*
+
+# Archives / local databases
+*.zip
+*.tar
+*.gz
+*.db
+*.sqlite
+
+# Project data samples
+projects/test-app/src/main/sparkTest/*.csv
+projects/test-app/src/main/java/file.csv

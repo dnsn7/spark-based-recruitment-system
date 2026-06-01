@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摄图网页面示例</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(to right, #e1bee7, #b3e5fc);
+        }
+
+        /* 头部样式 */
+        .header {
+            background-image: url('web/img.png');
+            background-size: cover;
+            background-position: center;
+            height: 500px;
+            position: relative;
+        }
+
+        .header-logo {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+        }
+
+        .header-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+        }
+
+        .header-content h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .header-nav {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .header-nav ul {
+            list-style-type: none;
+            display: flex;
+        }
+
+        .header-nav ul li {
+            margin: 0 10px;
+            color: white;
+        }
+
+        /* 图片轮播区域样式 */
+        .image-slider {
+            width: 90%;
+            top: 420px;
+            left: 5%;
+            position: absolute;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .image-frame {
+            width: 17%;
+            height: 350px;
+            margin: 0 1%;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.5);
+            position: relative;
+        }
+
+        .image-slider img {
+            width: 90%;
+            height: 90%;
+            object-fit: cover;
+            position: absolute;
+            left:12px;
+            display: none;
+        }
+
+        .image-slider img.active {
+            display: block;
+        }
+
+        .slider-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 30px;
+            cursor: pointer;
+            color: white;
+            background-color: rgba(255, 255, 255, 0.5);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        .prev-btn {
+            left: 10px;
+        }
+
+        .next-btn {
+            right: 10px;
+        }
+    </style>
+</head>
+
+<body>
+<!-- 头部区域 -->
+<div class="header">
+    <div class="header-logo">YOUR LOGO</div>
+    <div class="header-content">
+        <h1>SHETUWANG</h1>
+        <p>为您提供免费正版摄影图,免除版权困扰</p>
+        <p>Enterprise brief introduction</p>
+        <p>fashionable beauty makeup</p>
+    </div>
+    <div class="header-nav">
+        <ul>
+            <li>首页</li>
+            <li>关于我们</li>
+            <li>服务介绍</li>
+            <li>案例</li>
+            <li>加入我们</li>
+        </ul>
+    </div>
+</div>
+
+<!-- 图片轮播区域 -->
+<div class="image-slider">
+    <button class="slider-btn prev-btn">&#10094;</button>
+    <div class="image-frame">
+        <img class="active" src="https://img-baofun.zhhainiao.com/pcwallpaper_ugc/static/de4f77ccf70fa3dd8168c676afdca573.jpg?x-oss-process=image%2fresize%2cm_lfit%2cw_1920%2ch_1080" alt="图片1">
+        <img src="https://img.shetu66.com/2023/11/28/1701172551601693.jpg" alt="图片5">
+    </div>
+    <div class="image-frame">
+        <img class="active" src="https://pic.ntimg.cn/file/20220711/9343852_104910121101_2.jpg" alt="图片2">
+        <img src="https://tu.dianyabizhi.com/cont/20220903/vj1gmvresh0.jpg" alt="图片6">
+    </div>
+    <div class="image-frame">
+        <img class="active" src="https://img-baofun.zhhainiao.com/pcwallpaper_ugc/static/de4f77ccf70fa3dd8168c676afdca573.jpg?x-oss-process=image%2fresize%2cm_lfit%2cw_1920%2ch_1080" alt="图片3">
+        <img src="https://img.shetu66.com/2023/11/28/1701172551601693.jpg" alt="图片7">
+    </div>
+    <div class="image-frame">
+        <img class="active" src="web/img_1.png" alt="图片4">
+        <img src="https://tu.dianyabizhi.com/cont/20220903/vj1gmvresh0.jpg" alt="图片8">
+    </div>
+    <div class="image-frame">
+        <img class="active" src="https://img.tukuppt.com/preview/00/88/84/01/8884016425311bda4dashow.jpg" alt="图片4">
+        <img src="https://tu.dianyabizhi.com/cont/20220903/vj1gmvresh0.jpg" alt="图片8">
+    </div>
+    <button class="slider-btn next-btn">&#10095;</button>
+</div>
+</body>
+<script>
+    const prevBtn = document.querySelector('.prev-btn');
+    const nextBtn = document.querySelector('.next-btn');
+    const imageFrames = document.querySelectorAll('.image-frame');
+    let isFirstSetActive = true;
+
+    function switchImages() {
+        imageFrames.forEach(frame => {
+            const imgs = frame.querySelectorAll('img');
+            imgs.forEach((img, index) => {
+                if (isFirstSetActive) {
+                    img.classList[index === 0? 'add' :'remove']('active');
+                } else {
+                    img.classList[index === 1? 'add' :'remove']('active');
+                }
+            });
+        });
+        isFirstSetActive =!isFirstSetActive;
+    }
+
+    prevBtn.addEventListener('click', switchImages);
+    nextBtn.addEventListener('click', switchImages);
+</script>
+
+</html>

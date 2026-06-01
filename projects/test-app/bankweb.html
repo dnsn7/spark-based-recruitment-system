@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据可视化界面</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+    }
+
+    /* 顶部导航栏样式 */
+    .header {
+      margin: 10px;
+      background: linear-gradient(to right, #FFB6C1, #E0FFFF);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 130px;
+    }
+
+    .bank-title {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 36px;
+      font-weight: 600;
+      color: #333;
+      text-align: center;
+      letter-spacing: 2px;
+      border-bottom: 2px solid #007BFF;
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+    }
+
+    .search-bar {
+      display: flex;
+      align-items: center;
+      background-color: white;
+      border-radius: 5px;
+      padding: 5px;
+    }
+
+    .search-bar input {
+      border: none;
+      outline: none;
+      margin-left: 5px;
+    }
+
+    /* 侧边栏样式 */
+    .sidebar {
+      margin: 10px 10px 10px 20px;
+      width: 440px;
+      background: linear-gradient(to right, #FFE4E1, #E0FFFF);
+      height: auto;
+      min-height: 1000px;
+      padding: 20px;
+    }
+
+    .sidebar ul {
+      list-style-type: none;
+      text-align: left;
+    }
+
+    .sidebar ul li {
+      margin-bottom: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* 主要内容区域样式 */
+    .main-content {
+      flex: 1;
+      padding: 20px;
+      background: linear-gradient(to left, #FFE4E1, #E0FFFF);
+      margin: 10px;
+    }
+
+    /* 数据卡片样式 */
+    .data-card {
+      display: inline-block;
+      background-color: #cdd9ff;
+      padding: 15px;
+      border-radius: 5px;
+      margin-right: 15px;
+      margin-bottom: 15px;
+      width: 200px;
+      color: white;
+    }
+
+    /* 圆形进度条样式，此处为简单示意，实际可能需用js完善 */
+    .progress-circle {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 10px solid #e0e8ff;
+      border-top-color: #f9c23d;
+      margin: 0 auto;
+      position: relative;
+      transform: rotate(-90deg);
+    }
+
+    .progress-circle span {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .chart {
+      width: 100%;
+      position: relative;
+      display: block;
+    }
+
+    .chart>div {
+      margin: 16px auto;
+    }
+
+    /* 图表区域样式 */
+    .chart-item {
+      display: inline-block;
+      background-color: #cdd9ff;
+      padding: 15px;
+      border-radius: 5px;
+      margin-right: 15px;
+      margin-bottom: 15px;
+      width: 48%;
+    }
+
+    #barChart {
+      display: none;
+    }
+
+    #StackBar {
+      display: none;
+    }
+
+    #income {
+      display: none;
+    }
+
+    #solo {
+      display: none;
+    }
+
+    #sex {
+      display: none;
+    }
+
+    #province {
+      display: none;
+    }
+
+    form#solo {
+      display: none;
+      /* 默认不显示 */
+      background-color: #cdd9ff;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 600px;
+      max-height: 800px;
+      margin: 0 auto;
+      font-size: 18px;
+      /* 字体大小增大 */
+    }
+
+    form#solo h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    form#solo label {
+      font-weight: bold;
+      margin-bottom: 8px;
+      display: block;
+      width: 100%;
+      text-align: left;
+      /* 标签文字左对齐 */
+    }
+
+    form#solo input[type="text"],
+    form#solo select {
+      width: 100%;
+      /* 输入框和选择框宽度占满容器 */
+      padding: 12px;
+      margin-bottom: 20px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+      /* 字体大小与表单一致 */
+      box-sizing: border-box;
+      /* 防止内边距影响宽度 */
+    }
+
+    form#solo input[type="radio"],
+    form#solo input[type="checkbox"] {
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    form#solo .gender-group {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    form#solo .gender-group label {
+      margin-bottom: 0;
+      margin-right: 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    form#solo #submit {
+      background-color: #8bbcaf;
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      width: 20%;
+      /* 提交按钮宽度占满容器 */
+      margin-top: 20px;
+      /* 提交按钮与前面内容的间距 */
+      margin-left: 200px;
+    }
+
+    form#solo #submit:hover {
+      background-color: #667382;
+    }
+
+    #together {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      display: none;
+    }
+
+    #together input[type="text"] {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 16px;
+      flex: 1;
+    }
+
+    #together #search {
+      background-color: #8bbcaf;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    #together #search:hover {
+      background-color: #667382;
+    }
+
+    #table,
+    #table1 {
+      display: none;
+    }
+
+
+    table {
+      width: 1300px;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    table th,
+    table td {
+      padding: 15px;
+      text-align: center;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    table th {
+      background-color: #007BFF;
+      color: white;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    table tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+
+    table tr:hover {
+      background-color: #e0f7fa;
+      transition: background-color 0.3s ease;
+    }
+
+    table td:first-child {
+      font-weight: 500;
+    }
+
+    #activeButton,
+    #activeButton2,
+    #activeButton3,
+    #activeButton4,
+    #activeButton5,
+    #activeButton6,
+    #activeButton7,
+    #activeButton8 {
+      background-color: transparent;
+      border: 0px;
+      /* 可选：添加边框以增强视觉效果 */
+      border-radius: 5px;
+      padding: 5px 10px;
+      transition: background-color 0.3s ease;
+    }
+
+    #activeButton:hover,
+    #activeButton2:hover,
+    #activeButton3:hover,
+    #activeButton4:hover,
+    #activeButton5:hover,
+    #activeButton6:hover,
+    #activeButton7:hover,
+    #activeButton8:hover {
+      background-color: rgba(0, 123, 255, 0.1);
+      /* 鼠标悬停时的背景颜色 */
+    }
+
+    #need3 {
+      display: none;
+    }
+
+    #nameForm {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 顶部导航栏 -->
+  <div class="header">
+    <p class="bank-title">银行产品</p>
+  </div>
+
+  <!-- 整体布局容器 -->
+  <div style="display: flex;">
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+      <div>
+
+      </div>
+      <ul>
+        <li>主页</li>
+        <li id="activeButton">各年龄使用产品情况</li>
+        <li id="activeButton5">各收入使用产品情况</li>
+        <li id="activeButton6">性别使用产品情况</li>
+        <li id="activeButton7">各月各省活跃度</li>
+        <li id="activeButton3">各月各渠道新增用户</li>
+      </ul>
+    </div>
+    <!-- 主要内容 -->
+    <div class="main-content">
+      <div class="chart">
+        <div id="StackBar" style="width: 1300px;height:600px;"></div>
+        <div id="barChart" style="width: 1300px;height:600px;"></div>
+        <div id="need3" style="width: 1300px;height:600px;"></div>
+        <div id="sex" style="width: 1300px;height:800px;"></div>
+        <div id="province" style="width: 1300px;height:800px;"></div>
+        <div id="income" style="width: 1300px;height:1200px;"></div>
+        <div id="risk" style="width: 1300px;height:600px;"></div>
+        <form id="nameForm" style="width: 1300px;height:600px;">
+          <label for="nameInput">姓名：</label>
+          <input type="text" id="nameInput" name="name" placeholder="请输入姓名">
+          <button type="submit">提交</button>
+        </form>
+        <div id="result"></div>
+        <form id="solo" style="width: 1300px;height:600px;">
+          <label for="name">姓名:</label>
+          <input type="text" id="name" name="name" placeholder="请输入姓名">
+          <label>性别:</label>
+          <div class="gender-group">
+            <input type="radio" id="male" name="gender" value="male">
+            <label for="male">男</label>
+            <input type="radio" id="female" name="gender" value="female">
+            <label for="female">女</label>
+          </div>
+          <label for="age">年龄:</label>
+          <input type="text" id="age" name="age" placeholder="请输入年龄">
+          <label for="income">收入:</label>
+          <input type="text" id="pincome" name="income" placeholder="请输入收入">
+          <label for="channel">渠道:</label>
+          <input type="text" id="channel" name="channel" placeholder="请输入渠道">
+          <label for="province">省份:</label>
+          <input type="text" id="pprovince" name="province" placeholder="请输入省份">
+          <!--        <input id="submit" type="submit" value="提交">-->
+          <div type="submit" id="submit">提交</div>
+        </form>
+        <table id="table">
+          <thead>
+            <tr>
+              <th>推荐榜单</th>
+              <th>产品名称</th>
+            </tr>
+          </thead>
+          <tbody id="tableBodys">
+          </tbody>
+        </table>
+        <div id="together">
+          <label>用户ID</label>
+          <input type="text" id="user" name="user" placeholder="请输入用户ID">
+          <button id="search">推荐</button>
+        </div>
+        <table id="table1">
+          <thead>
+            <tr>
+              <th>推荐榜单</th>
+              <th>产品名称</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+          </tbody>
+        </table>
+
+      </div>
+    </div>
+  </div>
+</body>
+<script>
+  const API_HOST = window.location.hostname;
+  const HIVE_BASE = `http://${API_HOST}:8081`;
+  const MYSQL_BASE = `http://${API_HOST}:8082`;
+  const urlParams = new URLSearchParams(window.location.search);
+  const REFRESH_MS = Number(urlParams.get('refreshMs')) || 10000;
+  const UPDATE_ANIMATION_MS = Number(urlParams.get('updateAnimMs')) || 0;
+  let pollingTimerId = null;
+
+  function stopPolling() {
+    if (pollingTimerId !== null) {
+      clearInterval(pollingTimerId);
+      pollingTimerId = null;
+    }
+  }
+
+  function startPolling(fns) {
+    stopPolling();
+    const run = () => {
+      fns.forEach(fn => {
+        Promise.resolve()
+          .then(() => fn())
+          .catch(err => console.error(err));
+      });
+    };
+    run();
+    if (fns.length > 0) {
+      pollingTimerId = setInterval(run, REFRESH_MS);
+    }
+  }
+  function mapLabel(value) {
+    if (value === null || value === undefined) return value;
+    const raw = String(value).replace(/"/g, '').trim();
+    const normalized = raw.split(',')[0].trim();
+    const key = normalized.toUpperCase();
+    if (/^K[A-Z0-9]{2,}$/.test(key)) return key;
+    return normalized;
+  }
+  const chartPerfMap = {
+    age: '各年龄使用产品情况',
+    income: '各收入使用产品情况',
+    sex: '性别使用产品情况',
+    province: '各月各省活跃度',
+    channel: '各月各渠道新增用户'
+  };
+  const chartPerfState = {};
+  Object.keys(chartPerfMap).forEach(key => {
+    chartPerfState[key] = null;
+  });
+  function startChartPerf(key) {
+    chartPerfState[key] = performance.now();
+  }
+  function reportChartPerf(key) {
+    const start = chartPerfState[key];
+    if (!start) return;
+    const elapsedMs = Math.round(performance.now() - start);
+    const name = chartPerfMap[key] || key;
+    const elapsedSec = (elapsedMs / 1000).toFixed(3);
+    console.log(`[性能] ${name} 加载完成: ${elapsedSec}s`);
+    chartPerfState[key] = null;
+    fetch(`${HIVE_BASE}/api/perf-log?module=${encodeURIComponent(name)}&elapsedMs=${elapsedMs}`)
+      .catch(() => null);
+  }
+  // 初始化 ECharts 实例
+  const stackBar = document.getElementById('StackBar');
+  const barChart = document.getElementById('barChart');
+  const nd3 = document.getElementById('need3');
+  const form = document.getElementById('solo');
+  const table = document.getElementById('table');
+  const table1 = document.getElementById('table1');
+  const submit = document.getElementById('submit');
+  const income = document.getElementById('income');
+  const sex = document.getElementById('sex');
+  const province = document.getElementById('province');
+  const Risk = document.getElementById('risk');
+  const needds = document.getElementById('nameForm');
+  const re = document.getElementById('result');
+  const together = document.getElementById('together');
+  const search = document.getElementById('search');
+  // 输出获取到的元素信息，用于调试
+  const myChart = echarts.init(document.getElementById('barChart'));
+  const StackBar = echarts.init(document.getElementById('StackBar'));
+  const need3 = echarts.init(document.getElementById('need3'));
+  const sincome = echarts.init(document.getElementById('income'));
+  const ssex = echarts.init(document.getElementById('sex'));
+  const sprovince = echarts.init(document.getElementById('province'));
+  const risk = echarts.init(document.getElementById('risk'));
+
+  const activeButton = document.getElementById('activeButton');
+  const activeButton2 = document.getElementById('activeButton2');
+  const activeButton3 = document.getElementById('activeButton3');
+  const activeButton4 = document.getElementById('activeButton4');
+  const activeButton5 = document.getElementById('activeButton5');
+  const activeButton6 = document.getElementById('activeButton6');
+  const activeButton7 = document.getElementById('activeButton7');
+  const activeButton8 = document.getElementById('activeButton8');
+
+  activeButton.addEventListener('click', function () {
+    startChartPerf('age');
+    stackBar.style.display = 'block';
+    Risk.style.display = 'none';
+    nd3.style.display = 'none';
+    form.style.display = 'none';
+    table.style.display = 'none';
+    table1.style.display = 'none'
+    income.style.display = 'none';
+    sex.style.display = 'none';
+    province.style.display = 'none';
+    needds.style.display = 'none';
+    re.style.display = 'none';
+    together.style.display = 'none';
+    startPolling([fetchData3]);
+    StackBar.resize();
+  });
+  if (activeButton2) activeButton2.addEventListener('click', function () {
+    stackBar.style.display = 'none';
+    Risk.style.display = 'block';
+    nd3.style.display = 'none';
+    form.style.display = 'none';
+    table.style.display = 'none';
+    income.style.display = 'none';
+    sex.style.display = 'none';
+    province.style.display = 'none';
+    needds.style.display = 'none';
+    re.style.display = 'none';
+    together.style.display = 'none';
+    table1.style.display = 'none';
+    startPolling([fetchData1]);
+    risk.resize();
+
+  });
+  activeButton3.addEventListener('click', function () {
+    startChartPerf('channel');
+    stackBar.style.display = 'none';
+    Risk.style.display = 'none';
+    nd3.style.display = 'block';
+    form.style.display = 'none';
+    table.style.display = 'none';
+    income.style.display = 'none';
+    sex.style.display = 'none';
+    province.style.display = 'none';
+    needds.style.display = 'none';
+    re.style.display = 'none';
+    together.style.display = 'none';
+    table1.style.display = 'none';
+    startPolling([fetchData2]);
+    need3.resize();
+
+  });
+  if (activeButton4) activeButton4.addEventListener('click', function () {
+    stackBar.style.display = 'none';
+    Risk.style.display = 'none';
+    nd3.style.display = 'none';
+    form.style.display = 'block';
+    table.style.display = 'none';
+    income.style.display = 'none';
+    sex.style.display = 'none';
+    province.style.display = 'none';
+    needds.style.display = 'none';
+    re.style.display = 'none';
+    together.style.display = 'none';
+    table1.style.display = 'none';
+    stopPolling();
+
+  });
+  activeButton5.addEventListener('click', function () {
+    startChartPerf('income');
+    stackBar.style.display = 'none';
+    Risk.style.display = 'none';
+    nd3.style.display = 'none';
+    form.style.display = 'none';
+    table.style.display = 'none';
+    income.style.display = 'block';
+    sex.style.display = 'none';
+    province.style.display = 'none';
+    needds.style.display = 'none';
+    re.style.display = 'none';
+    together.style.display = 'none';
+    table1.style.display = 'none';
+    startPolling([fetchData6]);
+    sincome.resize();
+
+  });
+  activeButton6.addEventListener('click', function () {
+    startChartPerf('sex');
+    stackBar.style.display = 'none';
+    Risk.style.display = 'none';
+    nd3.style.display = 'none';
+    form.style.display = 'none';
+    table.style.display = 'none';
+    income.style.display = 'none';
+    sex.style.display = 'block';
+    province.style.display = 'none';
+    needds.style.display = 'none';
+    re.style.display = 'none';
+    together.style.display = 'none';
+    table1.style.display = 'none';
+    startPolling([fetchData5]);
+    ssex.resize();
+
+  });
+  activeButton7.addEventListener('click', function () {
+    startChartPerf('province');
+    stackBar.style.display = 'none';
+    Risk.style.display = 'none';
+    nd3.style.display = 'none';
+    form.style.display = 'none';
+    table.style.display = 'none';
+    income.style.display = 'none';
+    sex.style.display = 'none';
+    province.style.display = 'block';
+    needds.style.display = 'none';
+    // re.style.display='none';
+    together.style.display = 'none';
+    table1.style.display = 'none';
+    startPolling([fetchData4]);
+    sprovince.resize();
+
+  });
+  if (activeButton8) activeButton8.addEventListener('click', function () {
+    stackBar.style.display = 'none';
+    Risk.style.display = 'none';
+    nd3.style.display = 'none';
+    form.style.display = 'none';
+    table.style.display = 'none';
+    income.style.display = 'none';
+    sex.style.display = 'none';
+    province.style.display = 'none';
+    needds.style.display = 'none';
+    // re.style.display='block';
+    together.style.display = 'block';
+    table1.style.display = 'none';
+    stopPolling();
+
+  });
+  submit.addEventListener('click', function () {
+    stackBar.style.display = 'none';
+    Risk.style.display = 'none';
+    nd3.style.display = 'none';
+    form.style.display = 'none';
+    table.style.display = 'block';
+    income.style.display = 'none';
+    sex.style.display = 'none';
+    province.style.display = 'none';
+    stopPolling();
+  });
+  search.addEventListener('click', function () {
+    stackBar.style.display = 'none';
+    Risk.style.display = 'none';
+    nd3.style.display = 'none';
+    form.style.display = 'none';
+    table1.style.display = 'block';
+    income.style.display = 'none';
+    sex.style.display = 'none';
+    province.style.display = 'none';
+    table.style.display = 'none';
+    together.style.display = 'none';
+    stopPolling();
+  });
+
+  if (activeButton) activeButton.click();
+
+  const channelColorPalette = ['#5470C6', '#91CC75', '#FAC858', '#EE6666', '#73C0DE', '#3BA272', '#FC8452', '#9A60B4', '#EA7CCC', '#2f4554'];
+  let channelMonths = [];
+  let channelRows = [];
+  let channelColorMap = {};
+  const option3 = {
+    animationDurationUpdate: UPDATE_ANIMATION_MS,
+    color: channelColorPalette,
+    legend: { type: 'scroll' },
+    tooltip: {
+      trigger: 'axis',
+      showContent: false
+    },
+    xAxis: {
+      type: 'category',
+      name: '月份',
+      data: [],
+      axisLabel: { formatter: value => `${value}月` }
+    },
+    yAxis: { gridIndex: 0, name: '新增用户数' },
+    grid: { top: '55%' },
+    series: [
+      {
+        type: 'pie',
+        id: 'pie',
+        radius: '30%',
+        center: ['50%', '25%'],
+        emphasis: {
+          focus: 'self'
+        },
+        label: {
+          formatter: function (params) {
+            if (!params || params.value <= 0) {
+              return '';
+            }
+            return params.name + ': ' + params.value + ' (' + params.percent + '%)';
+          }
+        }
+      }
+    ]
+  };
+  const option = {
+    animationDurationUpdate: UPDATE_ANIMATION_MS,
+    xAxis: {
+      type: 'category',
+      name: '月份',
+      data: []
+    },
+    yAxis: {
+      type: 'value',
+      name: '数量'
+    },
+    series: [{
+      data: [],
+      type: 'bar'
+    }]
+  };
+  // ==========================================================================
+  const sboption = {
+    animationDurationUpdate: UPDATE_ANIMATION_MS,
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'shadow'
+      }
+    },
+    legend: {},
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
+    },
+    xAxis: [
+      {
+        type: 'category',
+        name: '年龄段',
+        data: ['20-25', '26-30', '31-35', '36-40', '41-45', '46-50', '51-55', '56-']
+      }
+    ],
+    yAxis: [
+      {
+        type: 'value',
+        name: '产品数量'
+      }
+    ],
+    series: [
+      {
+        name: '存款和储蓄',
+        type: 'bar',
+        emphasis: {
+          focus: 'series'
+        },
+        data: []
+      },
+      {
+        name: '贷款和信贷',
+        type: 'bar',
+        stack: 'Ad',
+        emphasis: {
+          focus: 'series'
+        },
+        data: []
+      },
+      {
+        name: '投资和理财',
+        type: 'bar',
+        stack: 'Ad',
+        emphasis: {
+          focus: 'series'
+        },
+        data: []
+      },
+      {
+        name: '支付和交易',
+        type: 'bar',
+        stack: 'Ad',
+        emphasis: {
+          focus: 'series'
+        },
+        data: []
+      },
+      {
+        name: '其他金融',
+        type: 'bar',
+        data: [],
+        emphasis: {
+          focus: 'series'
+        },
+        // markLine: {
+        //   lineStyle: {
+        //     type: 'dashed'
+        //   },
+        //   data: [[{ type: 'min' }, { type: 'max' }]]
+        // }
+      },
+
+    ]
+  };
+
+  const option5 = {
+    animationDurationUpdate: UPDATE_ANIMATION_MS,
+    title: [
+      {
+        text: "各收入使用产品情况（按产品类别分图）",
+        left: 'center',
+        top: '1%'
+      },
+      { text: "存款和储蓄", left: '11%', top: '23.5%', textStyle: { fontSize: 14, fontWeight: 600 } },
+      { text: "贷款和信贷", left: '11%', top: '39.5%', textStyle: { fontSize: 14, fontWeight: 600 } },
+      { text: "投资和理财", left: '11%', top: '55.5%', textStyle: { fontSize: 14, fontWeight: 600 } },
+      { text: "支付和交易", left: '11%', top: '71.5%', textStyle: { fontSize: 14, fontWeight: 600 } },
+      { text: "其他金融", left: '11%', top: '87.5%', textStyle: { fontSize: 14, fontWeight: 600 } }
+    ],
+    grid: [
+      { left: '10%', right: '5%', top: '10%', height: '12%' },
+      { left: '10%', right: '5%', top: '26%', height: '12%' },
+      { left: '10%', right: '5%', top: '42%', height: '12%' },
+      { left: '10%', right: '5%', top: '58%', height: '12%' },
+      { left: '10%', right: '5%', top: '74%', height: '12%' }
+    ],
+    xAxis: [
+      { gridIndex: 0, type: 'value', min: 0, name: '收入上限(元)', nameLocation: 'middle', nameGap: 22 },
+      { gridIndex: 1, type: 'value', min: 0, name: '收入上限(元)', nameLocation: 'middle', nameGap: 22 },
+      { gridIndex: 2, type: 'value', min: 0, name: '收入上限(元)', nameLocation: 'middle', nameGap: 22 },
+      { gridIndex: 3, type: 'value', min: 0, name: '收入上限(元)', nameLocation: 'middle', nameGap: 22 },
+      { gridIndex: 4, type: 'value', min: 0, name: '收入上限(元)', nameLocation: 'middle', nameGap: 22 }
+    ],
+    yAxis: [
+      { gridIndex: 0, type: 'value', min: 0, name: '产品数量', nameLocation: 'middle', nameGap: 36 },
+      { gridIndex: 1, type: 'value', min: 0, name: '产品数量', nameLocation: 'middle', nameGap: 36 },
+      { gridIndex: 2, type: 'value', min: 0, name: '产品数量', nameLocation: 'middle', nameGap: 36 },
+      { gridIndex: 3, type: 'value', min: 0, name: '产品数量', nameLocation: 'middle', nameGap: 36 },
+      { gridIndex: 4, type: 'value', min: 0, name: '产品数量', nameLocation: 'middle', nameGap: 36 }
+    ],
+    series: [
+      {
+        name: '存款和储蓄',
+        type: 'line',
+        xAxisIndex: 0,
+        yAxisIndex: 0,
+        data: [],
+        smooth: false,
+        showSymbol: true,
+        symbolSize: 8
+      },
+      {
+        name: '贷款和信贷',
+        type: 'line',
+        xAxisIndex: 1,
+        yAxisIndex: 1,
+        data: [],
+        smooth: false,
+        showSymbol: true,
+        symbolSize: 8
+      },
+      {
+        name: '投资和理财',
+        type: 'line',
+        xAxisIndex: 2,
+        yAxisIndex: 2,
+        data: [],
+        smooth: false,
+        showSymbol: true,
+        symbolSize: 8
+      },
+      {
+        name: '支付和交易',
+        type: 'line',
+        xAxisIndex: 3,
+        yAxisIndex: 3,
+        data: [],
+        smooth: false,
+        showSymbol: true,
+        symbolSize: 8
+      },
+      {
+        name: '其他金融',
+        type: 'line',
+        xAxisIndex: 4,
+        yAxisIndex: 4,
+        data: [],
+        smooth: false,
+        showSymbol: true,
+        symbolSize: 8
+      },
+
+    ]
+  };
+
+  const option6 = {
+    animationDurationUpdate: UPDATE_ANIMATION_MS,
+    title: [
+      { text: '男', left: 'center', top: '1%', textStyle: { fontSize: 16, fontWeight: 600 } },
+      { text: '女', left: 'center', top: '51%', textStyle: { fontSize: 16, fontWeight: 600 } }
+    ],
+    legend: { top: '6%' },
+    tooltip: {},
+    dataset: [],
+    xAxis: [
+      { type: 'category', gridIndex: 0, name: '月份', axisLabel: { formatter: value => `${value}月` } },
+      { type: 'category', gridIndex: 1, name: '月份', axisLabel: { formatter: value => `${value}月` } }
+    ],
+    yAxis: [{ gridIndex: 0, name: '产品数量' }, { gridIndex: 1, name: '产品数量' }],
+    grid: [{ top: '12%', bottom: '55%' }, { top: '62%', bottom: '5%' }],
+    series: [
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 0, yAxisIndex: 0, datasetIndex: 1 },
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 0, yAxisIndex: 0, datasetIndex: 1 },
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 0, yAxisIndex: 0, datasetIndex: 1 },
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 0, yAxisIndex: 0, datasetIndex: 1 },
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 0, yAxisIndex: 0, datasetIndex: 1 },
+      // These series are in the second grid (下方柱状图).
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 1, yAxisIndex: 1, datasetIndex: 0 },
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 1, yAxisIndex: 1, datasetIndex: 0 },
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 1, yAxisIndex: 1, datasetIndex: 0 },
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 1, yAxisIndex: 1, datasetIndex: 0 },
+      { type: 'bar', seriesLayoutBy: 'row', xAxisIndex: 1, yAxisIndex: 1, datasetIndex: 0 }
+    ]
+  };
+
+
+  // =============================================================================
+  const option7 = {
+    animationDurationUpdate: UPDATE_ANIMATION_MS,
+    title: {
+      text: '各省活跃度占比（Top10）',
+      subtext: '按活跃客户数汇总',
+      left: 'center'
+    },
+    tooltip: {
+      trigger: 'item',
+      formatter: '{a} <br/>{b} : {c} ({d}%)'
+    },
+    legend: {
+      type: 'scroll',
+      orient: 'vertical',
+      right: 10,
+      top: 20,
+      bottom: 20,
+      data: []
+    },
+    series: [
+      {
+        name: '名称',
+        type: 'pie',
+        radius: '55%',
+        center: ['40%', '50%'],
+        data: [],
+        emphasis: {
+          itemStyle: {
+            shadowBlur: 10,
+            shadowOffsetX: 0,
+            shadowColor: 'rgba(0, 0, 0, 0.5)'
+          }
+        }
+      }
+    ]
+  };
+  //----------------------------------------------------------------------------------
+  // const dataBJ = [
+  //   [1, 55, 0, 1, 1,  '高'],
+  //   [2, 25, 1, 0, 1,  '中'],
+  //   [3, 56, 1, 0, 0,  '低']
+  // ];
+  var schema = [
+    { name: 'age', index: 0, text: '年龄' },
+    { name: 'income', index: 1, text: '收入' },
+    { name: 'active', index: 2, text: '活跃度' },
+    { name: 'loan', index: 3, text: '是否借贷' },
+    { name: 'credit', index: 4, text: '信用卡 ' },
+    { name: 'risk', index: 5, text: '风险' }
+  ];
+  var lineStyle = {
+    width: 1,
+    opacity: 0.5
+  };
+  // ---------------------------------------------------------------------------------
+  // ------------------------------------------------------------------
+  const lineStyles = {
+    normal: {
+      width: 1,
+      opacity: 0.8
+    }
+  };
+  const option8 = {
+    animationDurationUpdate: UPDATE_ANIMATION_MS,
+    backgroundColor: '#f4f4f4', // 修改背景颜色为灰白
+    legend: {
+      bottom: 30,
+      data: ['风险评估'],
+      itemGap: 20,
+      textStyle: {
+        color: '#000', // 可以根据需要调整图例文字颜色
+        fontSize: 14
+      }
+    },
+    tooltip: {
+      padding: 10,
+      backgroundColor: '#222',
+      borderColor: '#777',
+      borderWidth: 1,
+      formatter: function (params) {
+        const value = params.value[5];
+        const riskLevelMap = {
+          3: { level: '高风险', color: 'red' },
+          2: { level: '中风险', color: 'yellow' },
+          1: { level: '低风险', color: 'green' }
+        };
+        const { level, color } = riskLevelMap[value] || { level: '', color: '' };
+        const circle = level ? `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background-color:${color};margin-right:5px;"></span>` : '';
+        // 给文字添加白色字体样式
+        const textStyle = level ? `style="color: white;"` : '';
+        return `${circle}<span ${textStyle}>${level}</span>`;
+      }
+    },
+    parallelAxis: [
+      {
+        dim: 0,
+        name: schema[0].text,
+        inverse: true,
+        max: " ",
+        nameLocation: 'start'
+      },
+      {
+        dim: 1, name: schema[1].text,
+        max: "",
+        inverse: true,
+        nameLocation: 'start'
+      },
+      {
+        dim: 2, name: schema[2].text,
+        type: 'category', // 设置为分类轴
+        data: [0, 1],
+        inverse: true,
+        nameLocation: 'start'
+      },
+      {
+        dim: 3, name: schema[3].text,
+        type: 'category', // 设置为分类轴
+        data: [0, 1],
+        inverse: true,
+        nameLocation: 'start'
+      },
+      {
+        dim: 4, name: schema[4].text,
+        type: 'category', // 设置为分类轴
+        data: [0, 1],
+        inverse: true,
+        nameLocation: 'start'
+      },
+      {
+        dim: 5,
+        name: schema[5].text,
+        type: 'category',
+        data: ["0", "1", "2", "3"]
+      }
+    ],
+    visualMap: {
+      show: true,
+      dimension: 5, // 映射到第三列
+      categories: ["1", "2", "3"], // 根据第三列的数据设置分类
+      inRange: {
+        color: ['#d94e5d', '#eac736', '#50a3ba'].reverse(),
+        // colorAlpha: [0, 1]
+      }
+    },
+    parallel: {
+      left: '5%',
+      right: '18%',
+      bottom: 100,
+      borderColor: '#000', // 添加边框颜色
+      borderWidth: 2, // 添加边框宽度
+      parallelAxisDefault: {
+        type: 'value',
+        name: 'AQI指数',
+        nameLocation: 'end',
+        nameGap: 20,
+        nameTextStyle: {
+          color: '#000', // 修改坐标轴名称颜色为黑色
+          fontSize: 12
+        },
+        axisLine: {
+          lineStyle: {
+            color: '#000' // 修改轴线颜色为黑色
+          }
+        },
+        axisTick: {
+          lineStyle: {
+            color: '#000' // 修改刻度线颜色为黑色
+          }
+        },
+        splitLine: {
+          show: false
+        },
+        axisLabel: {
+          color: '#000' // 修改轴标签颜色为黑色
+        }
+      }
+    },
+    series: [
+      {
+        name: '风险评估',
+        type: 'parallel',
+        lineStyle: lineStyles,
+        data: []
+      }
+    ]
+  };
+
+
+
+  // 使用刚指定的配置项和数据显示图表。
+  myChart.setOption(option);
+  StackBar.setOption(sboption);
+  need3.setOption(option3);
+  sincome.setOption(option5);
+  ssex.setOption(option6);
+  sprovince.setOption(option7);
+  risk.setOption(option8);
+
+  need3.setOption(option3);
+
+  async function fetchData1() {
+    const response = await fetch(`${HIVE_BASE}/api/data`);
+    const data = await response.json();
+    // 处理数据，转换为 dataBJ 格式
+    const processedData = data.map(item => [
+      item[0], // age
+      item[1], // has_loan_service 转换后的 0 或 1
+      item[2], // has_credit_card 转换后的 0 或 1
+      item[3], // activity
+      item[4],
+      item[5]  // risk_level
+    ]);
+    const dataBJ = processedData;
+
+    // 提取对应 dim: 0 维度的数据
+    const dim0Data = dataBJ.map(item => item[0]);
+    // 计算最大值
+    const maxValue = Math.max(...dim0Data);
+    const dim0income = dataBJ.map(item => item[1]);
+    // 计算最大值
+    const maxincomeValue = Math.max(...dim0income);
+
+    // 更新 option8 中相关的配置
+    option8.parallelAxis[0].max = maxValue;
+    option8.parallelAxis[1].max = maxincomeValue;
+    option8.series[0].data = dataBJ;
+
+    // 更新图表
+    risk.setOption(option8);
+  }
+  async function fetchData2() {
+    const response = await fetch(`${HIVE_BASE}/api/channel`);
+    const data = await response.json();
+    // 更新 option3 的 source
+    // 先添加表头
+    const newSource = [];
+    // 再添加数据行
+    data.forEach(item => {
+      if (Array.isArray(item) && item.length > 0) {
+        const row = item.slice();
+        row[0] = mapLabel(row[0]);
+        newSource.push(row);
+      } else {
+        newSource.push(item);
+      }
+    });
+    if (!Array.isArray(newSource) || newSource.length < 2) {
+      return;
+    }
+    channelMonths = (newSource[0] || []).slice(1).map(v => String(v));
+    channelRows = newSource.slice(1).map(row => ({
+      name: row[0],
+      values: row.slice(1).map(v => Number(v) || 0)
+    }));
+    channelColorMap = {};
+    channelRows.forEach((row, idx) => {
+      channelColorMap[row.name] = channelColorPalette[idx % channelColorPalette.length];
+    });
+    const lineSeries = channelRows.map(row => ({
+      name: row.name,
+      type: 'line',
+      smooth: true,
+      emphasis: { focus: 'series' },
+      showSymbol: true,
+      symbolSize: 6,
+      lineStyle: { color: channelColorMap[row.name] },
+      itemStyle: { color: channelColorMap[row.name] },
+      data: row.values
+    }));
+    option3.legend = {
+      type: 'scroll',
+      data: channelRows.map(row => row.name)
+    };
+    option3.xAxis.data = channelMonths;
+    option3.series = lineSeries.concat([
+      {
+        name: '当月占比',
+        type: 'pie',
+        id: 'pie',
+        radius: '30%',
+        center: ['50%', '25%'],
+        emphasis: { focus: 'self' },
+        label: {
+          formatter: function (params) {
+            if (!params || params.value <= 0) {
+              return '';
+            }
+            return params.name + ': ' + params.value + ' (' + params.percent + '%)';
+          }
+        },
+        data: channelRows
+          .map(row => ({
+            name: row.name,
+            value: row.values[0] || 0,
+            itemStyle: { color: channelColorMap[row.name] }
+          }))
+          .filter(item => item.value > 0)
+      }
+    ]);
+    need3.setOption(option3);
+    reportChartPerf('channel');
+  }
+
+
+  async function fetchData3() {
+    // 发送请求获取数据
+    const response = await fetch(`${HIVE_BASE}/api/agegood`);
+    // 将响应数据解析为 JSON 格式
+    const data = await response.json();
+
+    // 检查数据是否为数组且长度大于 0
+    if (Array.isArray(data) && data.length > 0) {
+      // 遍历 data 数组中的每一行数据
+      data.forEach((row, index) => {
+        if (index < sboption.series.length) {
+          // 将整行数据赋值给 sboption.series 中对应对象的 data 属性
+          sboption.series[index].data = row;
+          // console.log(row);
+        }
+      });
+    }
+    StackBar.setOption(sboption);
+    reportChartPerf('age');
+  }
+
+
+  async function fetchData4() {
+    const response = await fetch(`${HIVE_BASE}/api/province`);
+    const data = await response.json();
+
+    // console.log(data.seriesData);
+    option7.legend.data = (data.legendData || []).map(mapLabel);
+    option7.series[0].data = (data.seriesData || []).map(item => {
+      if (item && typeof item === 'object' && !Array.isArray(item) && item.name !== undefined) {
+        return { ...item, name: mapLabel(item.name) };
+      }
+      if (Array.isArray(item) && item.length >= 2) {
+        return { name: mapLabel(item[0]), value: item[1] };
+      }
+      return item;
+    });
+    // console.log(option7);
+    sprovince.setOption(option7);
+    reportChartPerf('province');
+  }
+
+  async function fetchData5() {
+    const response = await fetch(`${HIVE_BASE}/api/sexgood`);
+    const data = await response.json();
+
+    // console.log(data.seriesData);
+    option6.dataset = data;
+    // console.log(option6);
+    ssex.setOption(option6);
+    reportChartPerf('sex');
+  }
+
+  // async function fetchData6() {
+  //   const response = await fetch('http://localhost:8081/api/incomegood');
+  //   const data = await response.json();
+  //
+  //   // 将获取到的数据传递给 option5 的 series 中的 data 属性
+  //   option5.series.forEach((seriesItem, index) => {
+  //     if (index < data.length) {
+  //       seriesItem.data = data[index];
+  //     }
+  //   });
+  //   console.log(option5);
+  //   // 这里应该是 sincome.setOption(option5) 而不是 ssex.setOption(option6)，根据上下文推测
+  //   sincome.setOption(option5);
+  // }
+
+  function normalizeIncomePoint(item) {
+    if (Array.isArray(item)) {
+      const x = Number(item[0]);
+      const y = Number(item[1]);
+      if (Number.isFinite(x) && Number.isFinite(y)) return [x, y];
+      return null;
+    }
+    if (item && typeof item === 'object') {
+      const x = Number(item.income ?? item.x ?? item.upperIncome ?? item.rangeMax ?? item.key);
+      const y = Number(item.count ?? item.y ?? item.num ?? item.total ?? item.value);
+      if (Number.isFinite(x) && Number.isFinite(y)) return [x, y];
+    }
+    return null;
+  }
+
+  function extractIncomeSeries(entry) {
+    let raw = entry;
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      raw = entry.value ?? entry.Value ?? entry.data ?? entry.Data ?? [];
+    }
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map(normalizeIncomePoint)
+      .filter(point => Array.isArray(point))
+      .sort((a, b) => a[0] - b[0]);
+  }
+
+  async function fetchData6() {
+    try {
+      const response = await fetch(`${HIVE_BASE}/api/incomegood`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      const seriesSource = Array.isArray(data)
+        ? data
+        : (Array.isArray(data && data.series) ? data.series : []);
+
+      option5.series.forEach((seriesItem, index) => {
+        if (index < seriesSource.length) {
+          seriesItem.data = extractIncomeSeries(seriesSource[index]);
+        } else {
+          seriesItem.data = [];
+        }
+      });
+
+      sincome.setOption(option5);
+      reportChartPerf('income');
+    } catch (error) {
+      console.error('Fetch data error:', error);
+      chartPerfState.income = null;
+    }
+  }
+  need3.on('updateAxisPointer', function (event) {
+    const xAxisInfo = event.axesInfo[0];
+    if (xAxisInfo && Array.isArray(channelRows) && channelRows.length > 0) {
+      const monthIndex = xAxisInfo.value;
+      need3.setOption({
+        series: {
+          id: 'pie',
+          data: channelRows
+            .map(row => ({
+              name: row.name,
+              value: row.values[monthIndex] || 0,
+              itemStyle: { color: channelColorMap[row.name] }
+            }))
+            .filter(item => item.value > 0)
+        }
+      });
+    }
+  });
+
+  const queryButton = document.getElementById('search');
+  const idInput = document.getElementById('user');
+  const tableBody = document.getElementById('tableBody');
+  queryButton.addEventListener('click', async () => {
+    const id = idInput.value;
+    if (id) {
+      try {
+        const response = await axios.post(`${MYSQL_BASE}/api/queryById`, { search: id });
+        const result = response.data;
+        // 清空表格内容
+        tableBody.innerHTML = '';
+        // 填充表格内容
+        result.forEach((item, index) => {
+          const row = document.createElement('tr');
+          const idCell = document.createElement('td');
+          idCell.textContent = index + 1;
+          const descCell = document.createElement('td');
+          descCell.textContent = item;
+          row.appendChild(idCell);
+          row.appendChild(descCell);
+          tableBody.appendChild(row);
+        });
+      } catch (error) {
+        console.error('查询失败:', error);
+      }
+    }
+  });
+
+
+  // 获取表单元素
+  // 获取提交按钮
+  const submitButton = document.getElementById('submit');
+
+  // 给提交按钮添加点击事件监听器
+  submitButton.addEventListener('click', function (event) {
+    // 阻止表单的默认提交行为
+    event.preventDefault();
+
+    const age = document.getElementById('age').value;
+    if (age) {
+      axios.post(`${MYSQL_BASE}/api/queryByAge`, { age: age })
+        .then(response => {
+          const tableBody = document.getElementById('tableBodys');
+          tableBody.innerHTML = '';
+          response.data.forEach((item, index) => {
+            const row = document.createElement('tr');
+            const idCell = document.createElement('td');
+            idCell.textContent = index + 1;
+            const cell = document.createElement('td');
+            cell.textContent = item;
+            row.appendChild(idCell);
+            row.appendChild(cell);
+            tableBody.appendChild(row);
+          });
+        })
+        .catch(error => {
+          console.error('请求出错:', error);
+        });
+    }
+  });
+
+
+</script>
+
+</html>
